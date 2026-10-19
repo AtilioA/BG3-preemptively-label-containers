@@ -15,7 +15,7 @@ if not Ext.Mod.IsModLoaded(deps.MCMModuleUUID) then
 end
 
 function MCMGet(settingID)
-    return Mods.BG3MCM.MCMAPI:GetSettingValue(settingID, ModuleUUID)
+    return MCM.Get(settingID)
 end
 
 ---Ext.Require files at the path

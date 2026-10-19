@@ -1,6 +1,6 @@
 Junk = {}
 
-local ignoredItems = MCM.GetList("ignored_items")
+local ignoredItems = MCM.List.GetEnabled("ignored_items")
 local ignoredItemsCount = 0
 
 -- Create a table for fast ignored items lookup

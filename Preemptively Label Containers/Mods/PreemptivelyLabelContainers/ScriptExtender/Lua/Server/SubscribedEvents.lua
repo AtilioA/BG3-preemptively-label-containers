@@ -11,10 +11,6 @@ function SubscribedEvents.SubscribeToEvents()
         end
     end
 
-    PLCPrint(2,
-        "Subscribing to events with JSON config: " ..
-        Ext.Json.Stringify(Mods.BG3MCM.MCMAPI:GetAllModSettings(ModuleUUID), { Beautify = true }))
-
     Ext.Osiris.RegisterListener("GainedControl", 1, "after", conditionalWrapper(EHandlers.OnGainedControl))
     Ext.Osiris.RegisterListener("LevelGameplayStarted", 2, "after", conditionalWrapper(EHandlers.OnLevelGameplayStarted))
 
@@ -33,7 +29,7 @@ function SubscribedEvents.SubscribeToEvents()
         end
 
         if payload.settingId == "ignored_items" then
-            Junk.IgnoredItemsTable = MCM.GetList("ignored_items")
+            Junk.IgnoredItemsTable = MCM.List.GetEnabled("ignored_items")
         end
 
         Labeling.LabelNearbyContainers()
