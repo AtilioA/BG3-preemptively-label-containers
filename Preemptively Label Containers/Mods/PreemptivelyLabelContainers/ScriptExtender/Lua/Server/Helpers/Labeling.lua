@@ -1,5 +1,7 @@
 Labeling = {}
 
+local UpdateLabelChannel = Ext.Net.CreateChannel(ModuleUUID, "UpdateLabel")
+
 Labeling.EMPTY_STRING_HANDLE = "h823595e6g550fg4614gb1ddgdcd323bb4c69"
 Labeling.ACTIVE_SEARCH_RADIUS = 5
 Labeling.MIN_DISTANCE_PARTY_MEMBER = 8
@@ -231,8 +233,7 @@ function SetNewLabel(container, shouldPadLabel)
             newDisplayName ..
             ") for container with items: " .. Ext.DumpExport(VCHelpers.Inventory:GetInventory(container)))
         -- Send to clients so that they can also update the label (won't work on multiplayer otherwise)
-        Ext.Net.BroadcastMessage("PLC_UpdateLabel",
-            Ext.Json.Stringify({ handle = labeledHandle, newLabel = newDisplayName }))
+        UpdateLabelChannel:Broadcast({ handle = labeledHandle, newLabel = newDisplayName })
         entity.DisplayName.NameKey.Handle.Handle = labeledHandle
         entity:Replicate("DisplayName")
     else -- This is a temporary workaround for containers that are not yet loaded

@@ -1,5 +1,4 @@
-Ext.RegisterNetListener("PLC_UpdateLabel", function(call, payload)
-    local data = Ext.Json.Parse(payload)
+Ext.Net.CreateChannel(ModuleUUID, "UpdateLabel"):SetHandler(function(data)
     local handle = data.handle
     local newLabel = data.newLabel
 
