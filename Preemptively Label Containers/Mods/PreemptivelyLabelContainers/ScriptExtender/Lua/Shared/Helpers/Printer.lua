@@ -1,10 +1,12 @@
-PLCPrinter = VolitionCabinetPrinter:New { Prefix = "Preemptively Label Containers", ApplyColor = true, DebugLevel = MCMGet("debug_level") }
+PLCPrinter = VolitionCabinetPrinter:New({
+    Prefix = "Preemptively Label Containers",
+    ApplyColor = true,
+    DebugLevel = MCMGet("debug_level"),
+})
 
 -- Update the Printer debug level when the setting is changed, since the value is only used during the object's creation
 Ext.ModEvents.BG3MCM["MCM_Setting_Saved"]:Subscribe(function(payload)
-    if not payload or payload.modUUID ~= ModuleUUID or not payload.settingId then
-        return
-    end
+    if not payload or payload.modUUID ~= ModuleUUID or not payload.settingId then return end
 
     if payload.settingId == "debug_level" then
         PLCDebug(0, "Setting debug level to " .. payload.value)

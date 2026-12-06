@@ -5,7 +5,7 @@ local UpdateLabelChannel = Ext.Net.CreateChannel(ModuleUUID, "UpdateLabel")
 Labeling.EMPTY_STRING_HANDLE = "h823595e6g550fg4614gb1ddgdcd323bb4c69"
 Labeling.ACTIVE_SEARCH_RADIUS = 5
 Labeling.MIN_DISTANCE_PARTY_MEMBER = 8
-Labeling.HANDLE_LABEL = '_PLC_labeled'
+Labeling.HANDLE_LABEL = "_PLC_labeled"
 
 function Labeling.LabelContainersNearbyCharacter(character)
     if VCHelpers.Character:IsCharacterInCamp(character) then
@@ -15,9 +15,7 @@ function Labeling.LabelContainersNearbyCharacter(character)
 
     local shouldSimulateController = MCMGet("simulate_controller")
     local radius = MCMGet("radius")
-    if shouldSimulateController then
-        radius = math.max(radius, Labeling.ACTIVE_SEARCH_RADIUS + 1)
-    end
+    if shouldSimulateController then radius = math.max(radius, Labeling.ACTIVE_SEARCH_RADIUS + 1) end
 
     local nearbyContainers = VCHelpers.Object:GetNearbyCharactersAndItems(character, radius, true, true)
     PLCPrint(3, "Nearby items: " .. #nearbyContainers)
@@ -48,9 +46,7 @@ function Labeling.LabelNearbyContainersForAllPartyMembers()
     Labeling.LabelContainersNearbyCharacter(hostCharacter)
     for _, partyMember in ipairs(partyMembers) do
         local distance = Osi.GetDistanceTo(partyMember, hostCharacter)
-        if not distance then
-            distance = 0
-        end
+        if not distance then distance = 0 end
         if Osi.GetDistanceTo(partyMember, hostCharacter) >= minDistance then
             Labeling.LabelContainersNearbyCharacter(partyMember)
         end
@@ -71,8 +67,7 @@ function Labeling.ProcessContainer(guid, shouldPadLabel)
     local processed = EHandlers.processed_objects[guid]
     local recentlyClosed = EHandlers.recently_closed[guid]
     local isNewOrReopened = not processed or recentlyClosed
-    local shouldSkipChecks = MCMGet("always_relabel") or
-        MCMGet("simulate_controller")
+    local shouldSkipChecks = MCMGet("always_relabel") or MCMGet("simulate_controller")
 
     if shouldSkipChecks or isNewOrReopened then
         PLCPrint(3, "Processing object: " .. guid)
@@ -86,17 +81,13 @@ end
 
 -- Function to check if the object is owned
 local function isOwnedObject(object)
-    if not object then
-        return false
-    end
+    if not object then return false end
 
     -- Unreliable, as usual with Osiris
     -- local hasCrimeOwner = Osi.QRY_CrimeItemHasNPCOwner(object) ~= 0
 
     local entity = Ext.Entity.Get(object)
-    if not entity or not entity.OwneeCurrent then
-        return false
-    end
+    if not entity or not entity.OwneeCurrent then return false end
 
     local isOwned = entity and entity.OwneeCurrent and entity.OwneeCurrent.Ownee ~= nil
 
@@ -133,7 +124,8 @@ local function CreateLabel(count, displayItemCount, displayCountIfEmpty, addPare
     if displayItemCount and (count > 0 or displayCountIfEmpty) then
         return "(" .. count .. ")"
     elseif count == 0 then
-        local translatedString = LabelString.RemoveParentheses(Ext.Loca.GetTranslatedString(Labeling.EMPTY_STRING_HANDLE))
+        local translatedString =
+            LabelString.RemoveParentheses(Ext.Loca.GetTranslatedString(Labeling.EMPTY_STRING_HANDLE))
 
         if capitalize then
             translatedString = VCHelpers.String:Capitalize(translatedString)
@@ -141,9 +133,7 @@ local function CreateLabel(count, displayItemCount, displayCountIfEmpty, addPare
             translatedString = VCHelpers.String:Lowercase(translatedString)
         end
 
-        if addParentheses then
-            translatedString = LabelString.AddParentheses(translatedString)
-        end
+        if addParentheses then translatedString = LabelString.AddParentheses(translatedString) end
 
         return translatedString
     elseif MCMGet("debug_level") >= 3 then
@@ -155,8 +145,12 @@ end
 --- Add the Labeling.HANDLE_LABEL to the stringHandle with a random number
 function CreateLabeledHandle(entity)
     local randomNumber = math.random(0, 99999)
-    return entity.DisplayName.NameKey.Handle.Handle ..
-        Labeling.HANDLE_LABEL .. "_" .. randomNumber .. "_" .. entity.Uuid.EntityUuid
+    return entity.DisplayName.NameKey.Handle.Handle
+        .. Labeling.HANDLE_LABEL
+        .. "_"
+        .. randomNumber
+        .. "_"
+        .. entity.Uuid.EntityUuid
 end
 
 --- Remove the Labeling.HANDLE_LABEL from the stringHandle and everything after it (uuid)
@@ -195,10 +189,9 @@ function SetNewLabel(container, shouldPadLabel)
     local displayCountIfEmpty = MCMGet("if_empty")
 
     local function createLabel()
-        local label = CreateLabel(itemCount, shouldDisplayNumberOfItems, displayCountIfEmpty, addParentheses, capitalize)
-        if shouldPadLabel and label ~= "" then
-            label = LabelString.PadString(label, 58, originalName)
-        end
+        local label =
+            CreateLabel(itemCount, shouldDisplayNumberOfItems, displayCountIfEmpty, addParentheses, capitalize)
+        if shouldPadLabel and label ~= "" then label = LabelString.PadString(label, 58, originalName) end
         -- Trim whitespace from the label
         return label:match("^%s*(.-)%s*$")
     end
@@ -210,8 +203,15 @@ function SetNewLabel(container, shouldPadLabel)
     local entity = VCHelpers.Object:GetEntity(container)
     if entity ~= nil then
         if label == "" then
-            PLCPrint(2, "Empty label, removing label for: " .. container .. " (" .. originalName .. ") with items " ..
-                Ext.DumpExport(VCHelpers.Inventory:GetInventory(container)))
+            PLCPrint(
+                2,
+                "Empty label, removing label for: "
+                    .. container
+                    .. " ("
+                    .. originalName
+                    .. ") with items "
+                    .. Ext.DumpExport(VCHelpers.Inventory:GetInventory(container))
+            )
             RemoveLabel(container)
             return
         end
@@ -226,12 +226,15 @@ function SetNewLabel(container, shouldPadLabel)
         end
         local labeledHandle = GetLabeledHandle(entity)
         Ext.Loca.UpdateTranslatedString(labeledHandle, newDisplayName)
-        PLCPrint(2,
-            "Updated translated string for handle: " ..
-            labeledHandle ..
-            " (" ..
-            newDisplayName ..
-            ") for container with items: " .. Ext.DumpExport(VCHelpers.Inventory:GetInventory(container)))
+        PLCPrint(
+            2,
+            "Updated translated string for handle: "
+                .. labeledHandle
+                .. " ("
+                .. newDisplayName
+                .. ") for container with items: "
+                .. Ext.DumpExport(VCHelpers.Inventory:GetInventory(container))
+        )
         -- Send to clients so that they can also update the label (won't work on multiplayer otherwise)
         UpdateLabelChannel:Broadcast({ handle = labeledHandle, newLabel = newDisplayName })
         entity.DisplayName.NameKey.Handle.Handle = labeledHandle

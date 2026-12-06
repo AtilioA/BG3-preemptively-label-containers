@@ -18,8 +18,15 @@ function Junk.CountFilteredItems(object)
     local items = VCHelpers.Inventory:GetInventory(object)
     local filteredItems = {}
 
-    PLCPrint(2, "Container " ..
-        VCHelpers.Loca:GetDisplayName(object) .. " has " .. #items .. " items: " .. Ext.DumpExport(items))
+    PLCPrint(
+        2,
+        "Container "
+            .. VCHelpers.Loca:GetDisplayName(object)
+            .. " has "
+            .. #items
+            .. " items: "
+            .. Ext.DumpExport(items)
+    )
 
     for _, item in ipairs(items) do
         -- Check if the item's template name is not in the ignored items list

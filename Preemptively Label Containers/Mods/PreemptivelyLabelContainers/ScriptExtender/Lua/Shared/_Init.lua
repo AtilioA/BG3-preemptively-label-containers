@@ -2,16 +2,18 @@ setmetatable(Mods.PreemptivelyLabelContainers, { __index = Mods.VolitionCabinet 
 
 local deps = {
     VCModuleUUID = "f97b43be-7398-4ea5-8fe2-be7eb3d4b5ca",
-    MCMModuleUUID = "755a8a72-407f-4f0d-9a33-274ac0f0b53d"
+    MCMModuleUUID = "755a8a72-407f-4f0d-9a33-274ac0f0b53d",
 }
 if not Ext.Mod.IsModLoaded(deps.VCModuleUUID) then
     Ext.Utils.Print(
-        "Volition Cabinet is missing and is a hard requirement. PLEASE MAKE SURE IT IS ENABLED IN YOUR MOD MANAGER.")
+        "Volition Cabinet is missing and is a hard requirement. PLEASE MAKE SURE IT IS ENABLED IN YOUR MOD MANAGER."
+    )
 end
 
 if not Ext.Mod.IsModLoaded(deps.MCMModuleUUID) then
     Ext.Utils.Print(
-        "BG3 Mod Configuration Menu is missing and is a hard requirement. PLEASE MAKE SURE IT IS ENABLED IN YOUR MOD MANAGER.")
+        "BG3 Mod Configuration Menu is missing and is a hard requirement. PLEASE MAKE SURE IT IS ENABLED IN YOUR MOD MANAGER."
+    )
 end
 
 function MCMGet(settingID)
@@ -28,6 +30,6 @@ function RequireFiles(path, files)
 end
 
 RequireFiles("Shared/Helpers/", {
-  "Printer",
-  "LabelString",
+    "Printer",
+    "LabelString",
 })

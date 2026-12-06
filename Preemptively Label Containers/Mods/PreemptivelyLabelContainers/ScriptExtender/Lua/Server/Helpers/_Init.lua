@@ -1,5 +1,5 @@
 RequireFiles("Server/Helpers/", {
-  "Junk",
-  "Dice",
-  "Labeling",
+    "Junk",
+    "Dice",
+    "Labeling",
 })
