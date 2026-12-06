@@ -54,13 +54,19 @@ end
 ---@param item ITEM
 function EHandlers.OnUseStarted(character, item)
     local host = Osi.GetHostCharacter()
-    if host and Osi.IsInPartyWith(character, host) == 1 and VCHelpers.Lootable:IsLootable(item) then
-        -- if MCMGet("debug_level") >= 2 then
-        --   VCHelpers.Object:DumpObjectEntity(item, "PLC")
-        -- end
-        PLCPrint(2, "UseStarted: " .. character .. " " .. item)
-        EHandlers.all_opened_containers[item] = true
-        -- EHandlers.processed_objects[item] = nil
+    if host and Osi.IsInPartyWith(character, host) == 1 then
+        local entity = Ext.Entity.Get(item)
+        if entity then
+            local guid = entity.Uuid.EntityUuid
+            if Labeling.IsLootable(entity, guid) then
+                -- if MCMGet("debug_level") >= 2 then
+                --   VCHelpers.Object:DumpObjectEntity(item, "PLC")
+                -- end
+                PLCPrint(2, "UseStarted: " .. character .. " " .. item)
+                EHandlers.all_opened_containers[item] = true
+                -- EHandlers.processed_objects[item] = nil
+            end
+        end
     end
 end
 
@@ -70,17 +76,23 @@ end
 ---@param result integer
 function EHandlers.OnUseEnded(character, item, result)
     local host = Osi.GetHostCharacter()
-    if host and Osi.IsInPartyWith(character, host) == 1 and VCHelpers.Lootable:IsLootable(item) then
-        PLCPrint(2, "UseEnded: " .. character .. " " .. item .. " " .. result)
-        EHandlers.recently_closed[item] = true
-        EHandlers.processed_objects[item] = nil
-        -- if  CountFilteredItems(item) ~= 0 then
-        -- Call function so that the container is relabeled immediately
-        Labeling.CheckAndRenameIfLootable(item, false)
-        -- end
-        -- if CountFilteredItems(item) == 0 then
-        --   -- Call function so that the container is relabeled immediately
-        -- end
+    if host and Osi.IsInPartyWith(character, host) == 1 then
+        local entity = Ext.Entity.Get(item)
+        if entity then
+            local guid = entity.Uuid.EntityUuid
+            if Labeling.IsLootable(entity, guid) then
+                PLCPrint(2, "UseEnded: " .. character .. " " .. item .. " " .. result)
+                EHandlers.recently_closed[item] = true
+                EHandlers.processed_objects[item] = nil
+                -- if  CountFilteredItems(item) ~= 0 then
+                -- Call function so that the container is relabeled immediately
+                Labeling.CheckAndRenameIfLootable(item, false, entity)
+                -- end
+                -- if CountFilteredItems(item) == 0 then
+                --   -- Call function so that the container is relabeled immediately
+                -- end
+            end
+        end
     end
 end
 
@@ -89,10 +101,16 @@ end
 ---@param character CHARACTER
 function EHandlers.OnRequestCanLoot(looter, character)
     local host = Osi.GetHostCharacter()
-    if host and Osi.IsInPartyWith(looter, host) == 1 and VCHelpers.Lootable:IsLootable(character) then
-        PLCPrint(2, "OnRequestCanLoot: " .. looter .. " " .. character)
-        EHandlers.all_opened_containers[character] = true
-        -- EHandlers.processed_objects[character] = nil
+    if host and Osi.IsInPartyWith(looter, host) == 1 then
+        local entity = Ext.Entity.Get(character)
+        if entity then
+            local guid = entity.Uuid.EntityUuid
+            if Labeling.IsLootable(entity, guid) then
+                PLCPrint(2, "OnRequestCanLoot: " .. looter .. " " .. character)
+                EHandlers.all_opened_containers[character] = true
+                -- EHandlers.processed_objects[character] = nil
+            end
+        end
     end
 end
 
@@ -101,18 +119,24 @@ end
 ---@param character CHARACTER
 function EHandlers.OnCharacterLootedCharacter(looter, character)
     local host = Osi.GetHostCharacter()
-    if host and Osi.IsInPartyWith(looter, host) == 1 and VCHelpers.Lootable:IsLootable(character) then
-        PLCPrint(2, "OnCharacterLootedCharacter: " .. looter .. " " .. character)
-        -- Utils.DumpCharacterEntity(character)
-        EHandlers.recently_closed[character] = true
-        EHandlers.processed_objects[character] = nil
-        -- if  CountFilteredCharacters(character) ~= 0 then
-        -- Call function so that the container is relabeled immediately
-        Labeling.CheckAndRenameIfLootable(character, false)
-        -- end
-        -- if CountFilteredCharacters(character) == 0 then
-        --   -- Call function so that the container is relabeled immediately
-        -- end
+    if host and Osi.IsInPartyWith(looter, host) == 1 then
+        local entity = Ext.Entity.Get(character)
+        if entity then
+            local guid = entity.Uuid.EntityUuid
+            if Labeling.IsLootable(entity, guid) then
+                PLCPrint(2, "OnCharacterLootedCharacter: " .. looter .. " " .. character)
+                -- Utils.DumpCharacterEntity(character)
+                EHandlers.recently_closed[character] = true
+                EHandlers.processed_objects[character] = nil
+                -- if  CountFilteredCharacters(character) ~= 0 then
+                -- Call function so that the container is relabeled immediately
+                Labeling.CheckAndRenameIfLootable(character, false, entity)
+                -- end
+                -- if CountFilteredCharacters(character) == 0 then
+                --   -- Call function so that the container is relabeled immediately
+                -- end
+            end
+        end
     end
 end
 
