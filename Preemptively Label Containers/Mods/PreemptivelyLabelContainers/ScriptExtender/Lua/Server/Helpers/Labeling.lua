@@ -225,7 +225,9 @@ function SetNewLabel(container, shouldPadLabel)
             PLCPrint(3, "Prepending label: " .. newDisplayName)
         end
         local labeledHandle = GetLabeledHandle(entity)
-        Ext.Loca.UpdateTranslatedString(labeledHandle, newDisplayName)
+        if Ext.Loca.GetTranslatedString(labeledHandle) ~= newDisplayName then
+            Ext.Loca.UpdateTranslatedString(labeledHandle, newDisplayName)
+        end
         PLCPrint(
             2,
             "Updated translated string for handle: "
