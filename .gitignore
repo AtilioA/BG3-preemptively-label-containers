@@ -41,5 +41,7 @@ luac.out
 
 ignore/
 output/
+dist/
 *.pak
 *.code-workspace
+releases.json
