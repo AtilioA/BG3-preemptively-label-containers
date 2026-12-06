@@ -161,29 +161,29 @@ local function getScanConfig(hostCharacter)
     local host = hostCharacter or Osi.GetHostCharacter()
     ---@cast host Guid|EntityHandle
     if not cachedBaseConfig then
-        local addParentheses = MCMGet("add_parentheses")
-        local capitalize = MCMGet("capitalize")
-        local simulateController = MCMGet("simulate_controller")
-        local radius = MCMGet("radius")
+        local addParentheses = MCM.Get("add_parentheses")
+        local capitalize = MCM.Get("capitalize")
+        local simulateController = MCM.Get("simulate_controller")
+        local radius = MCM.Get("radius")
         if simulateController then radius = math.max(radius, Labeling.ACTIVE_SEARCH_RADIUS + 1) end
-        local alwaysRelabel = MCMGet("always_relabel")
+        local alwaysRelabel = MCM.Get("always_relabel")
 
         cachedBaseConfig = {
             alwaysRelabel = alwaysRelabel,
             simulateController = simulateController,
             skipProcessedChecks = alwaysRelabel or simulateController,
             radius = radius,
-            ownedContainers = MCMGet("owned_containers"),
-            nestedContainers = MCMGet("nested_containers"),
-            removeFromOpened = MCMGet("remove_from_opened"),
-            perceptionDC = MCMGet("perception_check_dc"),
+            ownedContainers = MCM.Get("owned_containers"),
+            nestedContainers = MCM.Get("nested_containers"),
+            removeFromOpened = MCM.Get("remove_from_opened"),
+            perceptionDC = MCM.Get("perception_check_dc"),
             hostCharacter = host,
             addParentheses = addParentheses,
             capitalize = capitalize,
-            shouldAppend = MCMGet("append"),
-            displayNumberOfItems = MCMGet("display_number_of_items"),
-            displayCountIfEmpty = MCMGet("if_empty"),
-            debugLevel = MCMGet("debug_level"),
+            shouldAppend = MCM.Get("append"),
+            displayNumberOfItems = MCM.Get("display_number_of_items"),
+            displayCountIfEmpty = MCM.Get("if_empty"),
+            debugLevel = MCM.Get("debug_level"),
             emptyLabel = buildEmptyLabel(addParentheses, capitalize),
         }
     end
@@ -303,7 +303,7 @@ end
 
 ---@return nil
 function Labeling.LabelNearbyContainers()
-    local shouldLabelAllPartyMembers = MCMGet("also_check_for_party_members")
+    local shouldLabelAllPartyMembers = MCM.Get("also_check_for_party_members")
     local hostCharacter = Osi.GetHostCharacter()
     ---@cast hostCharacter Guid
     local cfg = getScanConfig(hostCharacter)

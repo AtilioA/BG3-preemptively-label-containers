@@ -16,7 +16,7 @@ local function cancelLabelingTimer()
 end
 
 local function scheduleLabelingTimer()
-    local interval = tonumber(MCMGet("refresh_interval_ms"))
+    local interval = tonumber(MCM.Get("refresh_interval_ms"))
     if not interval or interval <= 0 then
         PLCPrint(1, "Skipping timer scheduling; invalid refresh interval: " .. tostring(interval))
         return
@@ -59,7 +59,7 @@ function EHandlers.OnUseStarted(character, item)
         if entity then
             local guid = entity.Uuid.EntityUuid
             if Labeling.IsLootable(entity, guid) then
-                -- if MCMGet("debug_level") >= 2 then
+                -- if MCM.Get("debug_level") >= 2 then
                 --   VCHelpers.Object:DumpObjectEntity(item, "PLC")
                 -- end
                 PLCPrint(2, "UseStarted: " .. character .. " " .. item)

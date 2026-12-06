@@ -1,7 +1,7 @@
 PLCPrinter = VolitionCabinetPrinter:New({
     Prefix = "Preemptively Label Containers",
     ApplyColor = true,
-    DebugLevel = MCMGet("debug_level"),
+    DebugLevel = MCM.Get("debug_level"),
 })
 
 -- Update the Printer debug level when the setting is changed, since the value is only used during the object's creation

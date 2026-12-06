@@ -7,7 +7,7 @@ function SubscribedEvents.SubscribeToEvents()
     ---@return function
     local function conditionalWrapper(handler)
         return function(...)
-            if MCMGet("mod_enabled") then
+            if MCM.Get("mod_enabled") then
                 handler(...)
             else
                 PLCDebug(1, "Event handling is disabled.")

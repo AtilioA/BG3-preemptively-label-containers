@@ -45,3 +45,4 @@ dist/
 *.pak
 *.code-workspace
 releases.json
+published.json
