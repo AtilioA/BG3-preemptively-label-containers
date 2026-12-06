@@ -71,6 +71,12 @@ local function resolveGuid(object, resolvedEntity)
     return resolvedEntity and resolvedEntity.Uuid and resolvedEntity.Uuid.EntityUuid
 end
 
+---@param entity EntityHandle?
+---@return vec3?
+local function entityPosition(entity)
+    return entity and entity.Transform and entity.Transform.Transform and entity.Transform.Transform.Translate
+end
+
 ---@param entity EntityHandle
 ---@return boolean
 local function isBuriedChest(entity)
@@ -202,7 +208,8 @@ end
 ---@param padOrigin vec3?
 ---@return nil
 local function processNearbyEntity(entity, cfg, visited, padOrigin)
-    local transform = entity and entity.Transform and entity.Transform.Transform
+    if not entity or not entity.InventoryOwner then return end
+    local transform = entity.Transform and entity.Transform.Transform
     if not transform then return end
 
     local guid = entity and entity.Uuid and entity.Uuid.EntityUuid
@@ -225,13 +232,6 @@ end
 ---@param visited? table<string, boolean>
 ---@return nil
 function Labeling.LabelContainersNearbyCharacter(character, cfg, visited)
-    local characterGuid = character
-    ---@cast characterGuid Guid
-    if VCHelpers.Character:IsCharacterInCamp(characterGuid) then
-        PLCDebug(DEBUG_LEVEL_VERBOSE, "Character is in camp, skipping labeling")
-        return
-    end
-
     ---@type EntityHandle?
     local sourceEntity
     if type(character) == "userdata" then
@@ -240,10 +240,12 @@ function Labeling.LabelContainersNearbyCharacter(character, cfg, visited)
     else
         sourceEntity = Ext.Entity.Get(character)
     end
-    local pos = sourceEntity
-        and sourceEntity.Transform
-        and sourceEntity.Transform.Transform
-        and sourceEntity.Transform.Transform.Translate
+
+    if sourceEntity and sourceEntity.CampPresence ~= nil then
+        PLCDebug(DEBUG_LEVEL_VERBOSE, "Character is in camp, skipping labeling")
+        return
+    end
+    local pos = entityPosition(sourceEntity)
     if not pos then return end
 
     cfg = cfg or getScanConfig()
@@ -266,7 +268,7 @@ end
 ---@return nil
 function Labeling.LabelNearbyContainersForAllPartyMembers(cfg)
     local partyMembers = VCHelpers.Party:GetPartyMembers()
-    local hostCharacter = Osi.GetHostCharacter()
+    local hostCharacter = (cfg and cfg.hostCharacter) or Osi.GetHostCharacter()
     ---@cast hostCharacter Guid
     local hostGuid = VCHelpers.Format:Guid(hostCharacter)
     cfg = cfg or getScanConfig(hostCharacter)
@@ -274,30 +276,25 @@ function Labeling.LabelNearbyContainersForAllPartyMembers(cfg)
     local minDistance = math.max(Labeling.MIN_DISTANCE_PARTY_MEMBER, cfg.radius)
     local minDistanceSq = minDistance * minDistance
     local hostEntity = Ext.Entity.Get(hostCharacter)
-    local hostPos = hostEntity
-        and hostEntity.Transform
-        and hostEntity.Transform.Transform
-        and hostEntity.Transform.Transform.Translate
+    local hostPos = entityPosition(hostEntity)
 
     ---@type table<string, boolean>
     local visited = {}
-    Labeling.LabelContainersNearbyCharacter(hostCharacter, cfg, visited)
+    if hostEntity then Labeling.LabelContainersNearbyCharacter(hostEntity, cfg, visited) end
     if not hostPos then return end
 
     local hx, hy, hz = hostPos[1], hostPos[2], hostPos[POSITION_INDEX_Z]
     for _, partyMember in ipairs(partyMembers) do
         if partyMember ~= hostGuid then
             local memberEntity = Ext.Entity.Get(partyMember)
-            local memberPos = memberEntity
-                and memberEntity.Transform
-                and memberEntity.Transform.Transform
-                and memberEntity.Transform.Transform.Translate
+            local memberPos = entityPosition(memberEntity)
             if memberPos then
                 local dx = memberPos[1] - hx
                 local dy = memberPos[2] - hy
                 local dz = memberPos[POSITION_INDEX_Z] - hz
                 if (dx * dx + dy * dy + dz * dz) >= minDistanceSq then
-                    Labeling.LabelContainersNearbyCharacter(partyMember, cfg, visited)
+                    ---@cast memberEntity EntityHandle
+                    Labeling.LabelContainersNearbyCharacter(memberEntity, cfg, visited)
                 end
             end
         end
@@ -355,9 +352,9 @@ end
 ---@param cfg PLCScanConfig
 ---@return boolean
 local function isEligibleForLabeling(resolvedEntity, guid, cfg)
-    if not Labeling.IsLootable(resolvedEntity, guid) then return false end
     if not cfg.nestedContainers and resolvedEntity.InventoryMember ~= nil then return false end
     if not cfg.ownedContainers and isOwnedObject(resolvedEntity) then return false end
+    if not Labeling.IsLootable(resolvedEntity, guid) then return false end
     return true
 end
 
@@ -451,11 +448,20 @@ function GetLabeledHandle(entity)
 end
 
 ---@param resolvedEntity EntityHandle
+---@param displayName any
 ---@param objectNameHandle string
+---@param labelIndex integer?
 ---@param newDisplayName string
 ---@return nil
-local function applyDisplayNameLabel(resolvedEntity, objectNameHandle, newDisplayName)
-    local labeledHandle = GetLabeledHandle(resolvedEntity)
+local function applyDisplayNameLabel(resolvedEntity, displayName, objectNameHandle, labelIndex, newDisplayName)
+    if labelIndex ~= nil and Labeling.ActiveLabels[objectNameHandle] == newDisplayName then return end
+
+    local labeledHandle
+    if labelIndex then
+        labeledHandle = objectNameHandle
+    else
+        labeledHandle = CreateLabeledHandle(resolvedEntity)
+    end
     local textChanged = Ext.Loca.GetTranslatedString(labeledHandle) ~= newDisplayName
     local handleChanged = objectNameHandle ~= labeledHandle
 
@@ -477,7 +483,6 @@ local function applyDisplayNameLabel(resolvedEntity, objectNameHandle, newDispla
         Labeling.ActiveLabels[labeledHandle] = newDisplayName
     end
 
-    local displayName = resolvedEntity.DisplayName
     if displayName and handleChanged then displayName.NameKey.Handle.Handle = labeledHandle end
     if textChanged or handleChanged then resolvedEntity:Replicate("DisplayName") end
 end
@@ -490,7 +495,6 @@ end
 ---@return nil
 function SetNewLabel(container, shouldPadLabel, entity, cfg)
     local resolvedEntity = resolveEntity(container, entity)
-    local guid = resolveGuid(container, resolvedEntity)
     if resolvedEntity == nil then
         if PLCPrinter.DebugLevel >= 2 then PLCPrint(2, "Entity is nil") end
         return
@@ -501,29 +505,36 @@ function SetNewLabel(container, shouldPadLabel, entity, cfg)
     local displayName = resolvedEntity.DisplayName
     if not displayName then return end
     local objectNameHandle = displayName.NameKey.Handle.Handle
-    local originalName = Ext.Loca.GetTranslatedString(RemoveLabelFromHandle(objectNameHandle))
+    local labelIndex = objectNameHandle:find(Labeling.HANDLE_LABEL, 1, true)
     local itemCount = Junk.CountFilteredItems(resolvedEntity, not cfg.displayNumberOfItems)
 
     local label = CreateLabel(itemCount, cfg)
-    if shouldPadLabel and label ~= "" then
-        label = LabelString.PadString(label, LABEL_PAD_TARGET_WIDTH, originalName)
-    end
-    label = label:match("^%s*(.-)%s*$") or ""
 
     if PLCPrinter.DebugLevel >= DEBUG_LEVEL_VERBOSE then PLCPrint(DEBUG_LEVEL_VERBOSE, "Label: %s", label) end
 
     if label == "" then
-        if PLCPrinter.DebugLevel >= 2 then
-            PLCPrint(
-                2,
-                "Empty label, removing label for: %s (%s) with items %s",
-                guid,
-                originalName,
-                Ext.DumpExport(VCHelpers.Inventory:GetInventory(resolvedEntity))
-            )
-        end
-        RemoveLabel(resolvedEntity)
+        if not labelIndex then return end
+        Labeling.ActiveLabels[objectNameHandle] = nil
+        displayName.NameKey.Handle.Handle = objectNameHandle:sub(1, labelIndex - 1)
+        resolvedEntity:Replicate("DisplayName")
         return
+    end
+
+    local originalHandle
+    if labelIndex then
+        originalHandle = objectNameHandle:sub(1, labelIndex - 1)
+    else
+        originalHandle = objectNameHandle
+    end
+    local originalName = originalNameCache[originalHandle]
+    if not originalName then
+        originalName = Ext.Loca.GetTranslatedString(originalHandle)
+        originalNameCache[originalHandle] = originalName
+    end
+
+    if shouldPadLabel then
+        label = LabelString.PadString(label, LABEL_PAD_TARGET_WIDTH, originalName)
+        label = label:match("^%s*(.-)%s*$") or ""
     end
 
     local newDisplayName
@@ -532,7 +543,7 @@ function SetNewLabel(container, shouldPadLabel, entity, cfg)
     else
         newDisplayName = label .. " " .. originalName
     end
-    applyDisplayNameLabel(resolvedEntity, objectNameHandle, newDisplayName)
+    applyDisplayNameLabel(resolvedEntity, displayName, objectNameHandle, labelIndex, newDisplayName)
 end
 
 --- After player opens a container, remove the label.
