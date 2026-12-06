@@ -1,6 +1,10 @@
 SubscribedEvents = {}
 
+--- Subscribes the mod event handlers to the Osiris and MCM events.
 function SubscribedEvents.SubscribeToEvents()
+    --- Runs a handler only while the mod is enabled.
+    ---@param handler function
+    ---@return function
     local function conditionalWrapper(handler)
         return function(...)
             if MCMGet("mod_enabled") then
@@ -18,6 +22,7 @@ function SubscribedEvents.SubscribeToEvents()
         "after",
         conditionalWrapper(EHandlers.OnLevelGameplayStarted)
     )
+    Ext.Osiris.RegisterListener("LevelUnloading", 1, "after", EHandlers.OnLevelUnloading)
 
     Ext.Osiris.RegisterListener("UseStarted", 2, "after", conditionalWrapper(EHandlers.OnUseStarted))
     Ext.Osiris.RegisterListener("UseFinished", 3, "after", conditionalWrapper(EHandlers.OnUseEnded))
@@ -30,6 +35,7 @@ function SubscribedEvents.SubscribeToEvents()
         conditionalWrapper(EHandlers.OnCharacterLootedCharacter)
     )
     Ext.Osiris.RegisterListener("Died", 1, "after", conditionalWrapper(EHandlers.OnCharacterDied))
+    Ext.Osiris.RegisterListener("UserConnected", 3, "after", conditionalWrapper(EHandlers.OnUserConnected))
 
     -- Update labels if any settings are changed
     Ext.ModEvents.BG3MCM["MCM_Setting_Saved"]:Subscribe(function(payload)

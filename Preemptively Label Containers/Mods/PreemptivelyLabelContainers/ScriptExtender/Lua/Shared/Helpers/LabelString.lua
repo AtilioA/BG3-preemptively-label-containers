@@ -1,123 +1,151 @@
+---@class LabelString
 LabelString = {}
 
--- Character width mapping
-local charWidths = {
-    -- Punctuation
-    [" "] = 1,
-    ["-"] = 1,
-    ["."] = 0.8,
-    [","] = 0.8,
-    ["!"] = 0.8,
-    ["?"] = 1.5,
-    ['"'] = 1,
-    ["'"] = 0.8,
-    [":"] = 0.8,
-    [";"] = 0.8,
-    ["("] = 1,
-    [")"] = 1,
-    ["*"] = 0.8,
-    -- Lowercase
-    ["a"] = 1.5,
-    ["b"] = 1.5,
-    ["c"] = 1.5,
-    ["d"] = 1.5,
-    ["e"] = 1.5,
-    ["f"] = 1.25,
-    ["g"] = 1.5,
-    ["h"] = 1.5,
-    ["i"] = 1,
-    ["j"] = 1.5,
-    ["k"] = 1.5,
-    ["l"] = 1,
-    ["m"] = 1.8,
-    ["n"] = 1.5,
-    ["o"] = 1.8,
-    ["p"] = 1.5,
-    ["q"] = 1.5,
-    ["r"] = 1.25,
-    ["s"] = 1.5,
-    ["t"] = 1,
-    ["u"] = 1.5,
-    ["v"] = 1.5,
-    ["w"] = 1.8,
-    ["x"] = 1.5,
-    ["y"] = 1.5,
-    ["z"] = 1.5,
-    -- Uppercase
-    ["A"] = 2.5,
-    ["B"] = 2.5,
-    ["C"] = 2.5,
-    ["D"] = 2.5,
-    ["E"] = 2.5,
-    ["F"] = 2.5,
-    ["G"] = 2.5,
-    ["H"] = 2.5,
-    ["I"] = 1.5,
-    ["J"] = 2.5,
-    ["K"] = 2.5,
-    ["L"] = 2.5,
-    ["M"] = 2.8,
-    ["N"] = 2.5,
-    ["O"] = 2.5,
-    ["P"] = 2.5,
-    ["Q"] = 2.5,
-    ["R"] = 2.5,
-    ["S"] = 2.5,
-    ["T"] = 2.5,
-    ["U"] = 2.5,
-    ["V"] = 2,
-    ["W"] = 2.85,
-    ["X"] = 2.5,
-    ["Y"] = 2.5,
-    ["Z"] = 2.5,
-    -- Numbers
-    ["0"] = 1.5,
-    ["1"] = 1.25,
-    ["2"] = 1.5,
-    ["3"] = 1.5,
-    ["4"] = 1.5,
-    ["5"] = 1.5,
-    ["6"] = 1.5,
-    ["7"] = 1.5,
-    ["8"] = 1.5,
-    ["9"] = 1.5,
-}
+-- Character width tiers, smallest to largest.
+local WIDTH_PUNCTUATION = 0.8
+local WIDTH_MINIMUM = 1
+local WIDTH_SLIM = 1.25
+local WIDTH_STANDARD = 1.5
+local WIDTH_WIDE = 1.8
+local WIDTH_UPPERCASE = 2.5
+local WIDTH_M = 2.8
+local WIDTH_V = 2
+local WIDTH_W = 2.85
 
 -- Default width for unmapped characters
-local defaultCharWidth = 1.5
+local DEFAULT_CHAR_WIDTH = WIDTH_STANDARD
+
+-- Length of 'newString' at which extra padding becomes 0, and the maximum extra padding in spaces
+local EXTRA_PADDING_FULL_LENGTH = 10
+local MAX_EXTRA_PADDING_SPACES = 14
+
+-- Character width mapping
+---@type table<string, number>
+local charWidths = {
+    -- Punctuation
+    [" "] = WIDTH_MINIMUM,
+    ["-"] = WIDTH_MINIMUM,
+    ["."] = WIDTH_PUNCTUATION,
+    [","] = WIDTH_PUNCTUATION,
+    ["!"] = WIDTH_PUNCTUATION,
+    ["?"] = WIDTH_STANDARD,
+    ['"'] = WIDTH_MINIMUM,
+    ["'"] = WIDTH_PUNCTUATION,
+    [":"] = WIDTH_PUNCTUATION,
+    [";"] = WIDTH_PUNCTUATION,
+    ["("] = WIDTH_MINIMUM,
+    [")"] = WIDTH_MINIMUM,
+    ["*"] = WIDTH_PUNCTUATION,
+    -- Lowercase
+    ["a"] = WIDTH_STANDARD,
+    ["b"] = WIDTH_STANDARD,
+    ["c"] = WIDTH_STANDARD,
+    ["d"] = WIDTH_STANDARD,
+    ["e"] = WIDTH_STANDARD,
+    ["f"] = WIDTH_SLIM,
+    ["g"] = WIDTH_STANDARD,
+    ["h"] = WIDTH_STANDARD,
+    ["i"] = WIDTH_MINIMUM,
+    ["j"] = WIDTH_STANDARD,
+    ["k"] = WIDTH_STANDARD,
+    ["l"] = WIDTH_MINIMUM,
+    ["m"] = WIDTH_WIDE,
+    ["n"] = WIDTH_STANDARD,
+    ["o"] = WIDTH_WIDE,
+    ["p"] = WIDTH_STANDARD,
+    ["q"] = WIDTH_STANDARD,
+    ["r"] = WIDTH_SLIM,
+    ["s"] = WIDTH_STANDARD,
+    ["t"] = WIDTH_MINIMUM,
+    ["u"] = WIDTH_STANDARD,
+    ["v"] = WIDTH_STANDARD,
+    ["w"] = WIDTH_WIDE,
+    ["x"] = WIDTH_STANDARD,
+    ["y"] = WIDTH_STANDARD,
+    ["z"] = WIDTH_STANDARD,
+    -- Uppercase
+    ["A"] = WIDTH_UPPERCASE,
+    ["B"] = WIDTH_UPPERCASE,
+    ["C"] = WIDTH_UPPERCASE,
+    ["D"] = WIDTH_UPPERCASE,
+    ["E"] = WIDTH_UPPERCASE,
+    ["F"] = WIDTH_UPPERCASE,
+    ["G"] = WIDTH_UPPERCASE,
+    ["H"] = WIDTH_UPPERCASE,
+    ["I"] = WIDTH_STANDARD,
+    ["J"] = WIDTH_UPPERCASE,
+    ["K"] = WIDTH_UPPERCASE,
+    ["L"] = WIDTH_UPPERCASE,
+    ["M"] = WIDTH_M,
+    ["N"] = WIDTH_UPPERCASE,
+    ["O"] = WIDTH_UPPERCASE,
+    ["P"] = WIDTH_UPPERCASE,
+    ["Q"] = WIDTH_UPPERCASE,
+    ["R"] = WIDTH_UPPERCASE,
+    ["S"] = WIDTH_UPPERCASE,
+    ["T"] = WIDTH_UPPERCASE,
+    ["U"] = WIDTH_UPPERCASE,
+    ["V"] = WIDTH_V,
+    ["W"] = WIDTH_W,
+    ["X"] = WIDTH_UPPERCASE,
+    ["Y"] = WIDTH_UPPERCASE,
+    ["Z"] = WIDTH_UPPERCASE,
+    -- Numbers
+    ["0"] = WIDTH_STANDARD,
+    ["1"] = WIDTH_SLIM,
+    ["2"] = WIDTH_STANDARD,
+    ["3"] = WIDTH_STANDARD,
+    ["4"] = WIDTH_STANDARD,
+    ["5"] = WIDTH_STANDARD,
+    ["6"] = WIDTH_STANDARD,
+    ["7"] = WIDTH_STANDARD,
+    ["8"] = WIDTH_STANDARD,
+    ["9"] = WIDTH_STANDARD,
+}
+
+---@type table<integer, number>
+local charWidthsByByte = {}
+for ch, w in pairs(charWidths) do
+    charWidthsByByte[string.byte(ch)] = w
+end
 
 -- Function to estimate string width based on character widths
+---@param str string
+---@return number
 local function estimateStringWidth(str)
+    ---@type number
     local width = 0
     for i = 1, #str do
-        local char = str:sub(i, i)
-        width = width + (charWidths[char] or defaultCharWidth)
+        width = width + (charWidthsByByte[str:byte(i)] or DEFAULT_CHAR_WIDTH)
     end
     return width
 end
 
--- Function to pad a string with spaces to match a specified width
-function LabelString.PadString(str, targetWidth, newString)
-    -- Function to calculate extra padding based on the length of 'newString'
-    local function calculateExtraPadding(newStringLength)
-        local maxLength = 10 -- Length at which extra padding becomes 0
-        local maxExtraPaddingSpaces = 14 -- Maximum extra padding in spaces
-
-        if newStringLength >= maxLength then
-            return 0
-        else
-            -- Linearly scale the extra padding from maxExtraPaddingSpaces to 0
-            local extraPadding = maxExtraPaddingSpaces * (1 - (newStringLength / maxLength))
-            return extraPadding
-        end
+-- Function to calculate extra padding based on the length of 'newString'
+---@param newStringLength integer
+---@return number
+local function calculateExtraPadding(newStringLength)
+    if newStringLength >= EXTRA_PADDING_FULL_LENGTH then
+        return 0
+    else
+        -- Linearly scale the extra padding from MAX_EXTRA_PADDING_SPACES to 0
+        return MAX_EXTRA_PADDING_SPACES * (1 - (newStringLength / EXTRA_PADDING_FULL_LENGTH))
     end
+end
 
+-- Function to pad a string with spaces to match a specified width
+---@param str string
+---@param targetWidth number
+---@param newString string|nil
+---@return string
+function LabelString.PadString(str, targetWidth, newString)
     local strWidth = estimateStringWidth(str) / 2
     -- if strWidth >= targetWidth then
     --   return str
     -- end
 
-    local spaceWidth = charWidths[" "]
+    local spaceWidth = WIDTH_MINIMUM
+    ---@type number
     local extraPaddingSpaces = 0
     if newString then
         local newStringWidth = estimateStringWidth(newString)
@@ -131,6 +159,8 @@ function LabelString.PadString(str, targetWidth, newString)
 end
 
 --- Add parentheses around a string if it does not already have them
+---@param str string
+---@return string
 function LabelString.AddParentheses(str)
     if string.match(str, "%(.*%)") then
         return str
@@ -140,8 +170,11 @@ function LabelString.AddParentheses(str)
 end
 
 -- Remove parentheses around a string if it has them
+---@param str string
+---@return string
 function LabelString.RemoveParentheses(str)
-    return string.gsub(str, "%s*%(%s*(.*)%s*%)", "%1")
+    local stripped = string.gsub(str, "%s*%(%s*(.*)%s*%)", "%1")
+    return stripped
 end
 
 return LabelString

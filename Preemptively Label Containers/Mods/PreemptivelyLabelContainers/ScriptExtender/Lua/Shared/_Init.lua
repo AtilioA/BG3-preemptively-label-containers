@@ -16,6 +16,9 @@ if not Ext.Mod.IsModLoaded(deps.MCMModuleUUID) then
     )
 end
 
+--- Get an MCM setting value by its setting ID.
+---@param settingID string
+---@return any
 function MCMGet(settingID)
     return MCM.Get(settingID)
 end

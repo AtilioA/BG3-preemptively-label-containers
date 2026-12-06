@@ -35,7 +35,8 @@ function EHandlers.StartLabelingTimer()
 end
 
 -- Initializes a timer on gaining control
-function EHandlers.OnGainedControl(character)
+---@param _character CHARACTER
+function EHandlers.OnGainedControl(_character)
     EHandlers.StartLabelingTimer()
 end
 
@@ -48,8 +49,12 @@ function EHandlers.OnTimerFinished()
     EHandlers.StartLabelingTimer()
 end
 
+--- Records a party member opening a lootable container.
+---@param character CHARACTER
+---@param item ITEM
 function EHandlers.OnUseStarted(character, item)
-    if Osi.IsInPartyWith(character, Osi.GetHostCharacter()) == 1 and VCHelpers.Lootable:IsLootable(item) then
+    local host = Osi.GetHostCharacter()
+    if host and Osi.IsInPartyWith(character, host) == 1 and VCHelpers.Lootable:IsLootable(item) then
         -- if MCMGet("debug_level") >= 2 then
         --   VCHelpers.Object:DumpObjectEntity(item, "PLC")
         -- end
@@ -59,8 +64,13 @@ function EHandlers.OnUseStarted(character, item)
     end
 end
 
+--- Relabels a lootable container after a party member finishes using it.
+---@param character CHARACTER
+---@param item ITEM
+---@param result integer
 function EHandlers.OnUseEnded(character, item, result)
-    if Osi.IsInPartyWith(character, Osi.GetHostCharacter()) == 1 and VCHelpers.Lootable:IsLootable(item) then
+    local host = Osi.GetHostCharacter()
+    if host and Osi.IsInPartyWith(character, host) == 1 and VCHelpers.Lootable:IsLootable(item) then
         PLCPrint(2, "UseEnded: " .. character .. " " .. item .. " " .. result)
         EHandlers.recently_closed[item] = true
         EHandlers.processed_objects[item] = nil
@@ -74,16 +84,24 @@ function EHandlers.OnUseEnded(character, item, result)
     end
 end
 
+--- Records a party member gaining loot access to a character.
+---@param looter CHARACTER
+---@param character CHARACTER
 function EHandlers.OnRequestCanLoot(looter, character)
-    if Osi.IsInPartyWith(looter, Osi.GetHostCharacter()) == 1 and VCHelpers.Lootable:IsLootable(character) then
+    local host = Osi.GetHostCharacter()
+    if host and Osi.IsInPartyWith(looter, host) == 1 and VCHelpers.Lootable:IsLootable(character) then
         PLCPrint(2, "OnRequestCanLoot: " .. looter .. " " .. character)
         EHandlers.all_opened_containers[character] = true
         -- EHandlers.processed_objects[character] = nil
     end
 end
 
+--- Relabels a looted character after a party member finishes looting it.
+---@param looter CHARACTER
+---@param character CHARACTER
 function EHandlers.OnCharacterLootedCharacter(looter, character)
-    if Osi.IsInPartyWith(looter, Osi.GetHostCharacter()) == 1 and VCHelpers.Lootable:IsLootable(character) then
+    local host = Osi.GetHostCharacter()
+    if host and Osi.IsInPartyWith(looter, host) == 1 and VCHelpers.Lootable:IsLootable(character) then
         PLCPrint(2, "OnCharacterLootedCharacter: " .. looter .. " " .. character)
         -- Utils.DumpCharacterEntity(character)
         EHandlers.recently_closed[character] = true
@@ -98,9 +116,22 @@ function EHandlers.OnCharacterLootedCharacter(looter, character)
     end
 end
 
+--- Removes a dead character from the processed objects cache.
+---@param character CHARACTER
 function EHandlers.OnCharacterDied(character)
     PLCPrint(2, "OnCharacterDied: " .. character .. ". Removing from processed objects.")
     EHandlers.processed_objects[character] = nil
+end
+
+function EHandlers.OnLevelUnloading()
+    EHandlers.processed_objects = {}
+    EHandlers.recently_closed = {}
+end
+
+--- Syncs the active labels to a newly connected user.
+---@param userID integer
+function EHandlers.OnUserConnected(userID)
+    Labeling.SyncActiveLabelsToUser(userID)
 end
 
 return EHandlers
