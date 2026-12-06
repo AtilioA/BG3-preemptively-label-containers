@@ -35,6 +35,7 @@ function SubscribedEvents.SubscribeToEvents()
         conditionalWrapper(EHandlers.OnCharacterLootedCharacter)
     )
     Ext.Osiris.RegisterListener("Died", 1, "after", conditionalWrapper(EHandlers.OnCharacterDied))
+    Ext.Osiris.RegisterListener("Resurrected", 1, "after", conditionalWrapper(EHandlers.OnCharacterResurrected))
     Ext.Osiris.RegisterListener("UserConnected", 3, "after", conditionalWrapper(EHandlers.OnUserConnected))
 
     -- Update labels if any settings are changed
@@ -43,6 +44,7 @@ function SubscribedEvents.SubscribeToEvents()
 
         if payload.settingId == "ignored_items" then Junk.IgnoredItemsTable = MCM.List.GetEnabled("ignored_items") end
 
+        Labeling.InvalidateScanConfigCache()
         Labeling.LabelNearbyContainers()
     end)
 end

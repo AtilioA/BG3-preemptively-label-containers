@@ -120,10 +120,19 @@ end
 ---@param character CHARACTER
 function EHandlers.OnCharacterDied(character)
     PLCPrint(2, "OnCharacterDied: " .. character .. ". Removing from processed objects.")
+    Labeling.InvalidateCharacterDeadCache(character)
+    EHandlers.processed_objects[character] = nil
+end
+
+--- Removes a resurrected character from the processed objects cache.
+---@param character CHARACTER
+function EHandlers.OnCharacterResurrected(character)
+    Labeling.InvalidateCharacterDeadCache(character)
     EHandlers.processed_objects[character] = nil
 end
 
 function EHandlers.OnLevelUnloading()
+    Labeling.ClearLevelCaches()
     EHandlers.processed_objects = {}
     EHandlers.recently_closed = {}
 end

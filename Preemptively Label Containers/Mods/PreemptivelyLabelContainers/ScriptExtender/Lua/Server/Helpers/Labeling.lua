@@ -24,6 +24,13 @@ local POSITION_INDEX_Z = 3
 local LABEL_PAD_TARGET_WIDTH = 58
 local HANDLE_RANDOM_MAX = 99999
 
+---@type table<Guid, boolean>
+local itemLootableCache = {}
+---@type table<Guid, boolean>
+local characterDeadCache = {}
+---@type table<string, string>
+local originalNameCache = {}
+
 local UpdateLabelChannel = Ext.Net.CreateChannel(ModuleUUID, "UpdateLabel")
 
 Labeling.EMPTY_STRING_HANDLE = "h823595e6g550fg4614gb1ddgdcd323bb4c69"
@@ -73,17 +80,52 @@ local function isBuriedChest(entity)
         and serverItem.Template.Name:find("BuriedChest", 1, true) ~= nil
 end
 
+---@param entity EntityHandle
+---@param guid Guid
+---@return boolean
+local function isItemLootable(entity, guid)
+    local cached = itemLootableCache[guid]
+    if cached ~= nil then return cached end
+    local result = Osi.IsContainer(guid) == 1 and not isBuriedChest(entity)
+    itemLootableCache[guid] = result
+    return result
+end
+
+---@param entity EntityHandle
+---@param guid Guid
+---@return boolean
+local function isCharacterLootable(entity, guid)
+    local canBeLooted = entity.CanBeLooted
+    if canBeLooted ~= nil and canBeLooted.Flags ~= 0 then return true end
+    local cachedDead = characterDeadCache[guid]
+    if cachedDead ~= nil then return cachedDead end
+    local result = Osi.IsDead(guid) == 1
+    characterDeadCache[guid] = result
+    return result
+end
+
 ---@param entity EntityHandle?
 ---@param guid Guid
 ---@return boolean
 function Labeling.IsLootable(entity, guid)
     if not entity or not entity.InventoryOwner then return false end
-    if entity.IsItem then return Osi.IsContainer(guid) == 1 and not isBuriedChest(entity) end
-    if entity.IsCharacter then
-        local canBeLooted = entity.CanBeLooted
-        return (canBeLooted ~= nil and canBeLooted.Flags ~= 0) or Osi.IsDead(guid) == 1
-    end
+    if entity.IsItem then return isItemLootable(entity, guid) end
+    if entity.IsCharacter then return isCharacterLootable(entity, guid) end
     return false
+end
+
+---@return nil
+function Labeling.ClearLevelCaches()
+    itemLootableCache = {}
+    characterDeadCache = {}
+    originalNameCache = {}
+end
+
+---@param character Guid
+---@return nil
+function Labeling.InvalidateCharacterDeadCache(character)
+    local guid = VCHelpers.Format:Guid(character)
+    if guid then characterDeadCache[guid] = nil end
 end
 
 ---@param addParentheses boolean
@@ -101,44 +143,57 @@ local function buildEmptyLabel(addParentheses, capitalize)
 
     if addParentheses then translatedString = LabelString.AddParentheses(translatedString) end
 
-    return translatedString
+    return translatedString:match("^%s*(.-)%s*$") or ""
 end
+
+---@type PLCScanConfig?
+local cachedBaseConfig = nil
 
 ---@param hostCharacter? Guid|EntityHandle
 ---@return PLCScanConfig
 local function getScanConfig(hostCharacter)
-    local addParentheses = MCMGet("add_parentheses")
-    local capitalize = MCMGet("capitalize")
-    local simulateController = MCMGet("simulate_controller")
-    local radius = MCMGet("radius")
-    if simulateController then radius = math.max(radius, Labeling.ACTIVE_SEARCH_RADIUS + 1) end
-
-    local perceptionDC = MCMGet("perception_check_dc")
     local host = hostCharacter or Osi.GetHostCharacter()
     ---@cast host Guid|EntityHandle
-    ---@type integer?
-    local hostPerception = nil
-    if perceptionDC > 0 then hostPerception = Dice.GetCharacterPerception(host) end
+    if not cachedBaseConfig then
+        local addParentheses = MCMGet("add_parentheses")
+        local capitalize = MCMGet("capitalize")
+        local simulateController = MCMGet("simulate_controller")
+        local radius = MCMGet("radius")
+        if simulateController then radius = math.max(radius, Labeling.ACTIVE_SEARCH_RADIUS + 1) end
+        local alwaysRelabel = MCMGet("always_relabel")
 
-    return {
-        alwaysRelabel = MCMGet("always_relabel"),
-        simulateController = simulateController,
-        skipProcessedChecks = MCMGet("always_relabel") or simulateController,
-        radius = radius,
-        ownedContainers = MCMGet("owned_containers"),
-        nestedContainers = MCMGet("nested_containers"),
-        removeFromOpened = MCMGet("remove_from_opened"),
-        perceptionDC = perceptionDC,
-        hostCharacter = host,
-        hostPerception = hostPerception,
-        addParentheses = addParentheses,
-        capitalize = capitalize,
-        shouldAppend = MCMGet("append"),
-        displayNumberOfItems = MCMGet("display_number_of_items"),
-        displayCountIfEmpty = MCMGet("if_empty"),
-        debugLevel = MCMGet("debug_level"),
-        emptyLabel = buildEmptyLabel(addParentheses, capitalize),
-    }
+        cachedBaseConfig = {
+            alwaysRelabel = alwaysRelabel,
+            simulateController = simulateController,
+            skipProcessedChecks = alwaysRelabel or simulateController,
+            radius = radius,
+            ownedContainers = MCMGet("owned_containers"),
+            nestedContainers = MCMGet("nested_containers"),
+            removeFromOpened = MCMGet("remove_from_opened"),
+            perceptionDC = MCMGet("perception_check_dc"),
+            hostCharacter = host,
+            addParentheses = addParentheses,
+            capitalize = capitalize,
+            shouldAppend = MCMGet("append"),
+            displayNumberOfItems = MCMGet("display_number_of_items"),
+            displayCountIfEmpty = MCMGet("if_empty"),
+            debugLevel = MCMGet("debug_level"),
+            emptyLabel = buildEmptyLabel(addParentheses, capitalize),
+        }
+    end
+
+    cachedBaseConfig.hostCharacter = host
+    if cachedBaseConfig.perceptionDC > 0 then
+        cachedBaseConfig.hostPerception = Dice.GetCharacterPerception(host)
+    else
+        cachedBaseConfig.hostPerception = nil
+    end
+    return cachedBaseConfig
+end
+
+---@return nil
+function Labeling.InvalidateScanConfigCache()
+    cachedBaseConfig = nil
 end
 
 ---@param entity EntityHandle?
